@@ -10,6 +10,14 @@ for node in $(kubectl get node -o name); do
 	kubectl wait --timeout=5m --for=condition=ready "${node}"
 done
 
+# The nodes can be ready even when the flannel pods are not
+# https://github.com/rootless-containers/usernetes/issues/427
+flannel_ns="$(kubectl get namespace kube-flannel --ignore-not-found -o name)"
+if [ -n "${flannel_ns}" ]; then
+	INFO "Waiting for Flannel to be ready"
+	kubectl -n kube-flannel rollout status --timeout=5m daemonset/kube-flannel-ds
+fi
+
 function smoketest_dns() {
 	INFO "Creating StatefulSet \"dnstest\" and headless Service \"dnstest\""
 	kubectl apply -f - <<EOF

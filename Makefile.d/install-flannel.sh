@@ -71,7 +71,16 @@ EOF
 if ! helm -n kube-flannel list -q | grep flannel; then
 	kubectl create namespace kube-flannel
 	kubectl label --overwrite namespace kube-flannel pod-security.kubernetes.io/enforce=privileged
+	# flannel.healthz.port=0 disables the liveness probe and the readiness probe
+	# (enabled by default since Flannel v0.28.9). The flannel pods use the host
+	# network, so the kubelet would connect to the node's ExternalIP, i.e.,
+	# HOST_IP (see sync-external-ip.sh). HOST_IP is the address of the physical
+	# host, on which the healthz port is not published, so the probes would
+	# always fail and the pods would be restarted repeatedly.
+	# The chart does not support setting the `host` property of the probes.
+	# https://github.com/rootless-containers/usernetes/issues/427
+	#
 	# The values are passed via the stdin, so as to avoid creating a temporary file
 	flannel_values |
-		helm install flannel --namespace kube-flannel --set-json flannel.backendPort=${PORT_FLANNEL} --set podCidr="${POD_SUBNET}" -f - /flannel
+		helm install flannel --namespace kube-flannel --set-json flannel.backendPort=${PORT_FLANNEL} --set podCidr="${POD_SUBNET}" --set flannel.healthz.port=0 -f - /flannel
 fi
