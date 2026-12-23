@@ -18,6 +18,14 @@ if [ -n "${flannel_ns}" ]; then
 	kubectl -n kube-flannel rollout status --timeout=5m daemonset/kube-flannel-ds
 fi
 
+# After restarting the nodes, the nodes can be ready before Calico recreates the
+# VXLAN device and the cross-node routes
+calico_ns="$(kubectl get namespace calico-system --ignore-not-found -o name)"
+if [ -n "${calico_ns}" ]; then
+	INFO "Waiting for Calico to be ready"
+	kubectl -n calico-system rollout status --timeout=5m daemonset/calico-node
+fi
+
 function smoketest_dns() {
 	INFO "Creating StatefulSet \"dnstest\" and headless Service \"dnstest\""
 	kubectl apply -f - <<EOF

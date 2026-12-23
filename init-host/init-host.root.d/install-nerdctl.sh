@@ -5,8 +5,8 @@ if [ "$(id -u)" != "0" ]; then
 	exit 1
 fi
 
-VERSION="2.4.2"
-SHASHA="f84df0149caa9f2917c14b8431b0413d3d6b445e4739ff1b479ea533b7075cb7"
+VERSION="2.4.5"
+SHASHA="0c2b7e4c1961b19346d8b34f894f7634395d04b099c26d83542646823589c7cf"
 
 arch=""
 case "$(uname -m)" in

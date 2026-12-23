@@ -27,7 +27,8 @@ flannel_values() {
 	# https://patchwork.ozlabs.org/project/netfilter-devel/patch/20260831151107.25269-1-fw@strlen.de/
 	#
 	# Without br_netfilter:
-	# - flanneld (iptables mode) refuses to start:
+	# - flanneld (iptables mode) prints a warning (Flannel >= v0.29.0), or
+	#   refuses to start (Flannel < v0.29.0):
 	#   > Failed to check br_netfilter: stat /proc/sys/net/bridge/bridge-nf-call-iptables: no such file or directory
 	#   The check is skipped in the nftables mode.
 	# - The packets bridged across the pods on the same node bypass the NAT

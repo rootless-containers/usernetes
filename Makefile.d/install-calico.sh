@@ -32,7 +32,34 @@ kubectl wait --timeout=1m --for=condition=established \
 # the Installation object that tigera-operator takes the ownership of
 # (e.g., .spec.calicoNetwork.ipPools).
 if ! helm --namespace tigera-operator list -q | grep calico; then
-	envsubst '$POD_SUBNET $PORT_CALICO' </usernetes/calico-helm-values.yaml |
+	# Create the default FelixConfiguration before tigera-operator starts.
+	# The `defaultFelixConfiguration` property of the tigera-operator chart is
+	# deprecated since Calico v3.33.
+	#
+	# The API group has to be crd.projectcalico.org/v1, as projectcalico.org/v3
+	# is not available without the Calico API server.
+	#
+	# - vxlanPort: must correspond to the port published by
+	#   ../docker-compose.yaml .
+	# - featureDetectOverride: disables the checksum offloading of the VXLAN
+	#   device to correct UDP checksums for VXLAN behind NAT, for the same reason
+	#   as Flannel's ../Dockerfile.d/etc_udev_rules.d_90-flannel.rules .
+	# - externalNodesList: allows VXLAN packets from the sentinel address
+	#   169.254.7.115 ("7s"). The port forwarder of the rootless network stack
+	#   rewrites the source address of the inbound VXLAN packets, so
+	#   ../Dockerfile.d/u7s-entrypoint.sh normalizes it to the sentinel address.
+	kubectl apply -f - <<EOF
+apiVersion: crd.projectcalico.org/v1
+kind: FelixConfiguration
+metadata:
+  name: default
+spec:
+  vxlanPort: ${PORT_CALICO}
+  featureDetectOverride: "ChecksumOffloadBroken=true"
+  externalNodesList:
+  - 169.254.7.115/32
+EOF
+	envsubst '$POD_SUBNET' </usernetes/calico-helm-values.yaml |
 		helm install calico /calico/tigera-operator \
 			--namespace tigera-operator --create-namespace -f -
 fi

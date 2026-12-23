@@ -22,17 +22,3 @@ goldmane:
   enabled: false
 whisker:
   enabled: false
-defaultFelixConfiguration:
-  enabled: true
-  # Must correspond to the port published by docker-compose.yaml.
-  vxlanPort: ${PORT_CALICO}
-  # Disable the checksum offloading of the VXLAN device to correct UDP
-  # checksums for VXLAN behind NAT, for the same reason as Flannel's
-  # Dockerfile.d/etc_udev_rules.d_90-flannel.rules .
-  featureDetectOverride: "ChecksumOffloadBroken=true"
-  # Allow VXLAN packets from the sentinel address 169.254.7.115 ("7s").
-  # The port forwarder of the rootless network stack rewrites the source
-  # address of the inbound VXLAN packets, so Dockerfile.d/u7s-entrypoint.sh
-  # normalizes it to the sentinel address.
-  externalNodesList:
-  - 169.254.7.115/32
